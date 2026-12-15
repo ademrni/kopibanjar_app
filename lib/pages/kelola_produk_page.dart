@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 
 import '../helpers/database_helper.dart';
@@ -81,6 +83,43 @@ class _KelolaProdukPageState extends State<KelolaProdukPage> {
     }
 
     return 'Rp ${buffer.toString()}';
+  }
+
+  Widget _gambarKosong() {
+    return Container(
+      width: 75,
+      height: 75,
+      color: Colors.brown.shade50,
+      child: const Icon(Icons.local_cafe, size: 35),
+    );
+  }
+
+  Widget _tampilkanGambar(String gambar) {
+    if (gambar.startsWith('base64:')) {
+      try {
+        return Image.memory(
+          base64Decode(gambar.substring(7)),
+          width: 75,
+          height: 75,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => _gambarKosong(),
+        );
+      } catch (_) {
+        return _gambarKosong();
+      }
+    }
+
+    if (gambar.isNotEmpty) {
+      return Image.asset(
+        gambar,
+        width: 75,
+        height: 75,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => _gambarKosong(),
+      );
+    }
+
+    return _gambarKosong();
   }
 
   Future<void> _bukaForm({Produk? produk}) async {
@@ -202,21 +241,7 @@ class _KelolaProdukPageState extends State<KelolaProdukPage> {
                               children: [
                                 ClipRRect(
                                   borderRadius: BorderRadius.circular(10),
-                                  child: Image.asset(
-                                    produk.gambarUrl,
-                                    width: 75,
-                                    height: 75,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, _, _) => Container(
-                                      width: 75,
-                                      height: 75,
-                                      color: Colors.brown.shade50,
-                                      child: const Icon(
-                                        Icons.local_cafe,
-                                        size: 35,
-                                      ),
-                                    ),
-                                  ),
+                                  child: _tampilkanGambar(produk.gambarUrl),
                                 ),
                                 const SizedBox(width: 12),
                                 Expanded(

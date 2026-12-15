@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../models/produk.dart';
 import '../helpers/database_helper.dart';
@@ -15,6 +18,7 @@ class FormProdukPage extends StatefulWidget {
 
 class _FormProdukPageState extends State<FormProdukPage> {
   final _formKey = GlobalKey<FormState>();
+  final ImagePicker _imagePicker = ImagePicker();
 
   final _kodeController = TextEditingController();
   final _namaController = TextEditingController();
@@ -25,6 +29,7 @@ class _FormProdukPageState extends State<FormProdukPage> {
   final _gambarController = TextEditingController();
 
   String _kategoriTerpilih = 'Coffee';
+  Uint8List? _fotoBaru;
 
   final List<String> _kategoriList = [
     'Coffee',
@@ -57,6 +62,14 @@ class _FormProdukPageState extends State<FormProdukPage> {
       _stokController.text = p.stok.toString();
       _diskonController.text = p.diskonPersen.toString();
       _gambarController.text = p.gambarUrl;
+
+      if (p.gambarUrl.startsWith('base64:')) {
+        try {
+          _fotoBaru = base64Decode(p.gambarUrl.substring(7));
+        } catch (_) {
+          _fotoBaru = null;
+        }
+      }
     } else {
       _kodeController.text = 'ASC-${DateTime.now().millisecondsSinceEpoch}';
     }
@@ -71,8 +84,75 @@ class _FormProdukPageState extends State<FormProdukPage> {
     _stokController.dispose();
     _diskonController.dispose();
     _gambarController.dispose();
-
     super.dispose();
+  }
+
+  Future<void> _pilihFoto() async {
+    try {
+      final XFile? file = await _imagePicker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 70,
+        maxWidth: 1000,
+      );
+
+      if (file == null) return;
+
+      final bytes = await file.readAsBytes();
+
+      if (!mounted) return;
+
+      setState(() {
+        _fotoBaru = bytes;
+        _gambarController.text = 'base64:${base64Encode(bytes)}';
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Gagal memilih foto: $e')));
+    }
+  }
+
+  Widget _buildPreviewFoto() {
+    Widget gambar;
+
+    if (_fotoBaru != null) {
+      gambar = Image.memory(
+        _fotoBaru!,
+        width: double.infinity,
+        height: 190,
+        fit: BoxFit.cover,
+      );
+    } else if (_gambarController.text.isNotEmpty &&
+        !_gambarController.text.startsWith('base64:')) {
+      gambar = Image.asset(
+        _gambarController.text,
+        width: double.infinity,
+        height: 190,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => _placeholderFoto(),
+      );
+    } else {
+      gambar = _placeholderFoto();
+    }
+
+    return ClipRRect(borderRadius: BorderRadius.circular(12), child: gambar);
+  }
+
+  Widget _placeholderFoto() {
+    return Container(
+      width: double.infinity,
+      height: 190,
+      color: Colors.brown.shade50,
+      child: const Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.add_a_photo, size: 45, color: Colors.brown),
+          SizedBox(height: 8),
+          Text('Belum ada foto produk'),
+        ],
+      ),
+    );
   }
 
   Future<void> _simpanKeDatabase() async {
@@ -194,7 +274,6 @@ class _FormProdukPageState extends State<FormProdukPage> {
                   color: Color(0xFF4E342E),
                 ),
               ),
-
               const SizedBox(height: 20),
 
               _buildInput(
@@ -202,11 +281,9 @@ class _FormProdukPageState extends State<FormProdukPage> {
                 controller: _kodeController,
                 readOnly: _isEditMode,
               ),
-
               const SizedBox(height: 16),
 
               _buildInput(label: 'Nama Produk', controller: _namaController),
-
               const SizedBox(height: 16),
 
               DropdownButtonFormField<String>(
@@ -231,7 +308,6 @@ class _FormProdukPageState extends State<FormProdukPage> {
                   }
                 },
               ),
-
               const SizedBox(height: 16),
 
               _buildInput(
@@ -239,7 +315,6 @@ class _FormProdukPageState extends State<FormProdukPage> {
                 controller: _hargaBeliController,
                 angka: true,
               ),
-
               const SizedBox(height: 16),
 
               _buildInput(
@@ -247,7 +322,6 @@ class _FormProdukPageState extends State<FormProdukPage> {
                 controller: _hargaJualController,
                 angka: true,
               ),
-
               const SizedBox(height: 16),
 
               _buildInput(
@@ -255,7 +329,6 @@ class _FormProdukPageState extends State<FormProdukPage> {
                 controller: _stokController,
                 angka: true,
               ),
-
               const SizedBox(height: 16),
 
               _buildInput(
@@ -263,13 +336,32 @@ class _FormProdukPageState extends State<FormProdukPage> {
                 controller: _diskonController,
                 angka: true,
               ),
+              const SizedBox(height: 22),
 
-              const SizedBox(height: 16),
+              const Text(
+                'Foto Produk',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF4E342E),
+                ),
+              ),
+              const SizedBox(height: 10),
 
-              _buildInput(
-                label: 'Path Gambar Produk',
-                controller: _gambarController,
-                wajib: false,
+              _buildPreviewFoto(),
+              const SizedBox(height: 12),
+
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: _sedangMenyimpan ? null : _pilihFoto,
+                  icon: const Icon(Icons.photo_library),
+                  label: const Text('PILIH FOTO DARI PERANGKAT'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF795548),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
+                ),
               ),
 
               const SizedBox(height: 28),

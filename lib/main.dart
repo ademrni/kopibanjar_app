@@ -7,6 +7,7 @@ import 'pages/menu_page.dart';
 import 'pages/pesanan_page.dart';
 import 'pages/profil_page.dart';
 import 'pages/kelola_produk_page.dart';
+import 'pages/kelola_pelanggan_page.dart';
 import 'pages/riwayat_page.dart';
 import 'pages/master_karyawan_page.dart';
 import 'pages/splash_screen_page.dart';
@@ -44,6 +45,7 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
   int _selectedIndex = 0;
   int _refreshProdukKey = 0;
   int _refreshMenuKey = 0;
+  int _refreshRiwayatKey = 0;
 
   bool _isAdmin = false;
   bool _loadingRole = true;
@@ -115,7 +117,13 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
         _refreshMenuKey++;
       }
 
-      if (_isAdmin && index == 5) {
+      // Muat ulang Riwayat setiap kali tab dibuka.
+      if (index == 3) {
+        _refreshRiwayatKey++;
+      }
+
+      // Produk berada di indeks 6 untuk Admin.
+      if (_isAdmin && index == 6) {
         _refreshProdukKey++;
       }
     });
@@ -140,10 +148,12 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
         onCheckout: _bersihkanPesanan,
       ),
 
-      const RiwayatPage(),
+      RiwayatPage(key: ValueKey(_refreshRiwayatKey)),
+
       const ProfilPage(),
 
       if (_isAdmin) ...[
+        const KelolaPelangganPage(),
         KelolaProdukPage(refreshKey: _refreshProdukKey),
         const MasterKaryawanPage(),
       ],
@@ -178,13 +188,18 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
 
       if (_isAdmin) ...[
         const NavigationDestination(
+          icon: Icon(Icons.people_outline),
+          selectedIcon: Icon(Icons.people),
+          label: 'Pelanggan',
+        ),
+        const NavigationDestination(
           icon: Icon(Icons.inventory_2_outlined),
           selectedIcon: Icon(Icons.inventory_2),
           label: 'Produk',
         ),
         const NavigationDestination(
-          icon: Icon(Icons.people_outline),
-          selectedIcon: Icon(Icons.people),
+          icon: Icon(Icons.groups_outlined),
+          selectedIcon: Icon(Icons.groups),
           label: 'Karyawan',
         ),
       ],
